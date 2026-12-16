@@ -105,7 +105,7 @@ public class EvaporationPanBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof EvaporationPanBlockEntity pan) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide() && level.getBlockEntity(pos) instanceof EvaporationPanBlockEntity pan) {
             ItemStack salt = pan.extractAllSaltForDrop();
             if (!salt.isEmpty()) {
                 Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() + 0.5, salt);

@@ -25,6 +25,27 @@ class WaterRegenLimiterTest {
     }
 
     @Test
+    void twoByTwoWellSameTickNeighborChecksSucceedThenThrottleNextTick() {
+        WaterRegenLimiter limiter = new WaterRegenLimiter();
+        String dim = "minecraft:overworld";
+        long chunk = 12L;
+        long neighborA = 1001L;
+        long neighborB = 1002L;
+
+        // FlowingFluid.getNewLiquid fires CreateFluidSourceEvent for both horizontal neighbors on tick 500.
+        assertTrue(limiter.tryAllowRegen(dim, neighborA, chunk, 500L, 60, 20));
+        assertTrue(limiter.tryAllowRegen(dim, neighborB, chunk, 500L, 60, 20));
+
+        // Immediate next tick within cooldown is throttled (high-RPM pump drains the 2x2 well).
+        assertFalse(limiter.tryAllowRegen(dim, neighborA, chunk, 501L, 60, 20));
+        assertFalse(limiter.tryAllowRegen(dim, neighborB, chunk, 501L, 60, 20));
+
+        // After full 60-tick position cooldown, both neighbors can regenerate a source again on tick 560.
+        assertTrue(limiter.tryAllowRegen(dim, neighborA, chunk, 560L, 60, 20));
+        assertTrue(limiter.tryAllowRegen(dim, neighborB, chunk, 560L, 60, 20));
+    }
+
+    @Test
     void enforcesPerChunkTrickleCooldownAcrossDifferentPositions() {
         WaterRegenLimiter limiter = new WaterRegenLimiter();
         String dim = "minecraft:overworld";

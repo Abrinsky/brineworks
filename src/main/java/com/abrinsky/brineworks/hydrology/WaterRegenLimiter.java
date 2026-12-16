@@ -8,6 +8,11 @@ import java.util.Map;
  * Pure-Java rate limiter for vanilla water source regeneration.
  * Enforces both a per-position cooldown and an optional per-chunk trickle cooldown so
  * slow hand-bucketing feels completely normal while rapid industrial pumps drain small puddles.
+ *
+ * FlowingFluid.getNewLiquid fires CreateFluidSourceEvent once per adjacent horizontal water source
+ * within the same tick and requires at least 2 allowed neighbors to convert a block into a source.
+ * Calls arriving on the exact same game tick that opened a position/chunk window are therefore
+ * allowed so genuine 2x2 wells and 1x3 troughs regenerate cleanly on their first cycle.
  */
 public final class WaterRegenLimiter {
     private static final int PRUNE_THRESHOLD = 4096;
@@ -25,13 +30,13 @@ public final class WaterRegenLimiter {
         DimensionState state = dimensions.computeIfAbsent(dimensionKey, k -> new DimensionState());
 
         Long lastPosTick = state.posLastRegen.get(posKey);
-        if (lastPosTick != null && nowTick - lastPosTick < posCooldownTicks) {
+        if (lastPosTick != null && nowTick != lastPosTick && nowTick - lastPosTick < posCooldownTicks) {
             return false;
         }
 
         if (chunkCooldownTicks > 0) {
             Long lastChunkTick = state.chunkLastRegen.get(chunkKey);
-            if (lastChunkTick != null && nowTick - lastChunkTick < chunkCooldownTicks) {
+            if (lastChunkTick != null && nowTick != lastChunkTick && nowTick - lastChunkTick < chunkCooldownTicks) {
                 return false;
             }
         }
@@ -41,8 +46,10 @@ public final class WaterRegenLimiter {
             state.chunkLastRegen.put(chunkKey, nowTick);
         }
 
-        if (state.posLastRegen.size() > PRUNE_THRESHOLD) {
+        int pruneInterval = Math.max(20, Math.max(posCooldownTicks, chunkCooldownTicks));
+        if (state.posLastRegen.size() > PRUNE_THRESHOLD && nowTick - state.lastPruneTick >= pruneInterval) {
             pruneOldEntries(state, nowTick, Math.max(posCooldownTicks, chunkCooldownTicks));
+            state.lastPruneTick = nowTick;
         }
 
         return true;
@@ -77,6 +84,13 @@ public final class WaterRegenLimiter {
         return elapsed >= chunkCooldownTicks ? 0L : (chunkCooldownTicks - elapsed);
     }
 
+    public synchronized void clearChunk(String dimensionKey, long chunkKey) {
+        DimensionState state = dimensions.get(dimensionKey);
+        if (state != null) {
+            state.chunkLastRegen.remove(chunkKey);
+        }
+    }
+
     public synchronized void clearDimension(String dimensionKey) {
         dimensions.remove(dimensionKey);
     }
@@ -109,5 +123,6 @@ public final class WaterRegenLimiter {
     private static final class DimensionState {
         final Map<Long, Long> posLastRegen = new HashMap<>();
         final Map<Long, Long> chunkLastRegen = new HashMap<>();
+        long lastPruneTick = Long.MIN_VALUE;
     }
 }

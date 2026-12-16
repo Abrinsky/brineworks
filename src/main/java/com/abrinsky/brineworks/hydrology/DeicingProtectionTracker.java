@@ -2,8 +2,10 @@ package com.abrinsky.brineworks.hydrology;
 
 import net.minecraft.core.BlockPos;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -45,6 +47,31 @@ public final class DeicingProtectionTracker {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Returns all currently active protected block positions in the dimension,
+     * pruning any expired entries along the way.
+     */
+    public static synchronized List<Long> getActiveProtectedPositions(String dimensionKey, long nowTick) {
+        Map<Long, Long> map = PROTECTED_UNTIL.get(dimensionKey);
+        if (map == null || map.isEmpty()) {
+            return List.of();
+        }
+        List<Long> active = new ArrayList<>(map.size());
+        Iterator<Map.Entry<Long, Long>> it = map.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Long, Long> entry = it.next();
+            if (nowTick >= entry.getValue()) {
+                it.remove();
+            } else {
+                active.add(entry.getKey());
+            }
+        }
+        if (map.isEmpty()) {
+            PROTECTED_UNTIL.remove(dimensionKey);
+        }
+        return active;
     }
 
     public static synchronized void clearDimension(String dimensionKey) {

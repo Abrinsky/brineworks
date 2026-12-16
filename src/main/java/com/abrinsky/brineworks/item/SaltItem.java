@@ -4,6 +4,7 @@ import com.abrinsky.brineworks.BrineworksConfig;
 import com.abrinsky.brineworks.hydrology.DeicingLogic;
 import com.abrinsky.brineworks.hydrology.DeicingProtectionTracker;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -37,8 +38,18 @@ public class SaltItem extends Item {
 
         Level level = context.getLevel();
         BlockPos center = context.getClickedPos();
-        BlockState clickedState = level.getBlockState(center);
+        if (!level.isInWorldBounds(center) || !level.isLoaded(center)) {
+            return InteractionResult.PASS;
+        }
 
+        Player player = context.getPlayer();
+        Direction face = context.getClickedFace();
+        ItemStack stack = context.getItemInHand();
+        if (player != null && (!player.getAbilities().mayBuild || !level.mayInteract(player, center) || !player.mayUseItemAt(center, face, stack))) {
+            return InteractionResult.PASS;
+        }
+
+        BlockState clickedState = level.getBlockState(center);
         if (!isMeltableState(clickedState)) {
             return InteractionResult.PASS;
         }
@@ -55,6 +66,13 @@ public class SaltItem extends Item {
         int meltedCount = 0;
         for (DeicingLogic.Offset offset : offsets) {
             BlockPos target = center.offset(offset.dx(), 0, offset.dz());
+            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+                continue;
+            }
+            if (player != null && (!level.mayInteract(player, target) || !player.mayUseItemAt(target, face, stack))) {
+                continue;
+            }
+
             BlockState targetState = level.getBlockState(target);
             DeicingLogic.MeltOutcome outcome = classifyMeltOutcome(targetState, level.dimensionType().ultraWarm());
             if (outcome == DeicingLogic.MeltOutcome.NONE) {
@@ -67,8 +85,7 @@ public class SaltItem extends Item {
                 level.setBlock(target, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
             }
 
-            if (protectionTicks > 0 && level instanceof ServerLevel serverLevel) {
-                DeicingProtectionTracker.markProtected(serverLevel.dimension().location().toString(), target, now, protectionTicks);
+            if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(
                         ParticleTypes.SNOWFLAKE,
                         target.getX() + 0.5,
@@ -80,6 +97,9 @@ public class SaltItem extends Item {
                         0.25,
                         0.01
                 );
+                if (protectionTicks > 0) {
+                    DeicingProtectionTracker.markProtected(serverLevel.dimension().location().toString(), target, now, protectionTicks);
+                }
             }
             meltedCount++;
         }
@@ -89,8 +109,6 @@ public class SaltItem extends Item {
         }
 
         level.playSound(null, center, SoundEvents.SNOW_BREAK, SoundSource.BLOCKS, 0.9F, 1.15F);
-        Player player = context.getPlayer();
-        ItemStack stack = context.getItemInHand();
         if (player == null || !player.getAbilities().instabuild) {
             stack.shrink(1);
         }

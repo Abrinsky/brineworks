@@ -2,6 +2,9 @@ package com.abrinsky.brineworks.hydrology;
 
 /**
  * Pure-Java solar evaporation math for the Solar Evaporation Pan.
+ * Evaporates saltwater millibuckets continuously and only crystallizes Salt once
+ * a full mass-conserving volume of brine (e.g. 500 mB per Salt at 2 Salt/bucket)
+ * has actually evaporated, preventing sub-bucket fluid-trickle duplication.
  */
 public final class EvaporationLogic {
     public static final int BUCKET_MB = 1000;
@@ -47,28 +50,40 @@ public final class EvaporationLogic {
     }
 
     /**
-     * Advances evaporation by one tick. Progress is scaled proportionally when the pan holds
-     * less than a full 1000 mB bucket so partial fills still crystallize cleanly.
+     * Advances evaporation by one tick using mass-conserving millibucket accounting.
+     * Each millibucket takes (baseTicksPerBucket / 1000.0) base ticks to evaporate.
+     * Salt crystals are emitted only when accumulated evaporated mB reaches (1000 / saltPerBucket).
      */
     public static StepResult advance(
             int fluidAmountMb,
             double currentProgress,
+            int currentEvaporatedMb,
             double sunMultiplier,
             int baseTicksPerBucket,
             int saltPerBucket
     ) {
         if (fluidAmountMb <= 0 || sunMultiplier <= 0.0 || baseTicksPerBucket <= 0 || saltPerBucket <= 0) {
-            return new StepResult(currentProgress, 0, 0);
+            return new StepResult(currentProgress, currentEvaporatedMb, 0, 0);
         }
 
-        double batchTicks = Math.max(1.0, baseTicksPerBucket * (fluidAmountMb / (double) BUCKET_MB));
+        double ticksPerMb = baseTicksPerBucket / (double) BUCKET_MB;
         double nextProgress = currentProgress + sunMultiplier;
-        if (nextProgress < batchTicks) {
-            return new StepResult(nextProgress, 0, 0);
+        int mbReady = (int) Math.floor(nextProgress / ticksPerMb);
+        if (mbReady <= 0) {
+            return new StepResult(nextProgress, currentEvaporatedMb, 0, 0);
         }
 
-        int saltProduced = Math.max(1, (int) Math.round(saltPerBucket * (fluidAmountMb / (double) BUCKET_MB)));
-        return new StepResult(0.0, fluidAmountMb, saltProduced);
+        int consumedMb = Math.min(fluidAmountMb, mbReady);
+        double remainingProgress = Math.max(0.0, nextProgress - (consumedMb * ticksPerMb));
+        if (consumedMb == fluidAmountMb) {
+            remainingProgress = 0.0;
+        }
+
+        int totalSaltUnits = currentEvaporatedMb + (consumedMb * saltPerBucket);
+        int saltProduced = totalSaltUnits / BUCKET_MB;
+        int nextEvaporatedUnits = totalSaltUnits % BUCKET_MB;
+
+        return new StepResult(remainingProgress, nextEvaporatedUnits, consumedMb, saltProduced);
     }
 
     /**
@@ -88,6 +103,6 @@ public final class EvaporationLogic {
         return 3;
     }
 
-    public record StepResult(double newProgress, int fluidConsumedMb, int saltProduced) {
+    public record StepResult(double newProgress, int newEvaporatedUnits, int fluidConsumedMb, int saltProduced) {
     }
 }

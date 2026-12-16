@@ -34,6 +34,8 @@ import java.util.Locale;
 public class EvaporationPanBlockEntity extends BlockEntity {
     public static final int TANK_CAPACITY_MB = 1000;
 
+    private boolean suppressStateSync;
+
     private final FluidTank saltwaterTank = new FluidTank(
             TANK_CAPACITY_MB,
             stack -> stack.getFluid().isSame(ModFluids.SALTWATER.get())
@@ -45,6 +47,43 @@ public class EvaporationPanBlockEntity extends BlockEntity {
         }
     };
 
+    private final IFluidHandler insertOnlyFluidHandler = new IFluidHandler() {
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            return tank == 0 ? saltwaterTank.getFluid() : FluidStack.EMPTY;
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return tank == 0 ? TANK_CAPACITY_MB : 0;
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return tank == 0 && saltwaterTank.isFluidValid(stack);
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            return saltwaterTank.fill(resource, action);
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, FluidAction action) {
+            return FluidStack.EMPTY;
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, FluidAction action) {
+            return FluidStack.EMPTY;
+        }
+    };
+
     private final ItemStackHandler saltSlot = new ItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -53,8 +92,10 @@ public class EvaporationPanBlockEntity extends BlockEntity {
 
         @Override
         protected void onContentsChanged(int slot) {
-            setChanged();
-            syncBlockState();
+            if (!suppressStateSync) {
+                setChanged();
+                syncBlockState();
+            }
         }
     };
 
@@ -66,7 +107,7 @@ public class EvaporationPanBlockEntity extends BlockEntity {
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return saltSlot.getStackInSlot(slot);
+            return slot == 0 ? saltSlot.getStackInSlot(0) : ItemStack.EMPTY;
         }
 
         @Override
@@ -76,12 +117,12 @@ public class EvaporationPanBlockEntity extends BlockEntity {
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return saltSlot.extractItem(slot, amount, simulate);
+            return slot == 0 ? saltSlot.extractItem(0, amount, simulate) : ItemStack.EMPTY;
         }
 
         @Override
         public int getSlotLimit(int slot) {
-            return saltSlot.getSlotLimit(slot);
+            return slot == 0 ? saltSlot.getSlotLimit(0) : 0;
         }
 
         @Override
@@ -91,6 +132,7 @@ public class EvaporationPanBlockEntity extends BlockEntity {
     };
 
     private double evaporationProgress;
+    private int evaporatedSaltUnits;
     private double lastSunMultiplier;
 
     public EvaporationPanBlockEntity(BlockPos pos, BlockState state) {
@@ -98,7 +140,7 @@ public class EvaporationPanBlockEntity extends BlockEntity {
     }
 
     public IFluidHandler getFluidHandler() {
-        return saltwaterTank;
+        return insertOnlyFluidHandler;
     }
 
     public IItemHandler getOutputItemHandler() {
@@ -117,7 +159,7 @@ public class EvaporationPanBlockEntity extends BlockEntity {
 
         ItemStack existingSalt = pan.saltSlot.getStackInSlot(0);
         int saltPerBucket = BrineworksConfig.SERVER.saltPerEvaporationBucket.get();
-        if (!existingSalt.isEmpty() && existingSalt.getCount() + saltPerBucket > existingSalt.getMaxStackSize()) {
+        if (!existingSalt.isEmpty() && existingSalt.getCount() >= existingSalt.getMaxStackSize()) {
             return;
         }
 
@@ -142,20 +184,29 @@ public class EvaporationPanBlockEntity extends BlockEntity {
         EvaporationLogic.StepResult result = EvaporationLogic.advance(
                 fluidAmount,
                 pan.evaporationProgress,
+                pan.evaporatedSaltUnits,
                 multiplier,
                 baseTicks,
                 saltPerBucket
         );
 
+        boolean changed = Double.compare(pan.evaporationProgress, result.newProgress()) != 0
+                || pan.evaporatedSaltUnits != result.newEvaporatedUnits()
+                || result.fluidConsumedMb() > 0
+                || result.saltProduced() > 0;
+
         pan.evaporationProgress = result.newProgress();
+        pan.evaporatedSaltUnits = result.newEvaporatedUnits();
         if (result.fluidConsumedMb() > 0) {
             pan.saltwaterTank.drain(result.fluidConsumedMb(), IFluidHandler.FluidAction.EXECUTE);
         }
         if (result.saltProduced() > 0) {
             pan.saltSlot.insertItem(0, new ItemStack(ModItems.SALT.get(), result.saltProduced()), false);
         }
-        pan.setChanged();
-        pan.syncBlockState();
+        if (changed) {
+            pan.setChanged();
+            pan.syncBlockState();
+        }
     }
 
     public ItemInteractionResult handleItemUse(Player player, InteractionHand hand, ItemStack stack) {
@@ -213,8 +264,7 @@ public class EvaporationPanBlockEntity extends BlockEntity {
     private void sendStatus(Player player) {
         int fluidMb = saltwaterTank.getFluidAmount();
         int saltCount = saltSlot.getStackInSlot(0).getCount();
-        int baseTicks = BrineworksConfig.SERVER.evaporationBaseTicks.get();
-        int pct = fluidMb > 0 ? Math.min(100, (int) Math.round((evaporationProgress / Math.max(1.0, baseTicks)) * 100.0)) : 0;
+        int pct = Math.min(100, (int) Math.round((evaporatedSaltUnits / (double) EvaporationLogic.BUCKET_MB) * 100.0));
         String multText = String.format(Locale.ROOT, "%.2fx", lastSunMultiplier);
 
         player.displayClientMessage(
@@ -224,20 +274,32 @@ public class EvaporationPanBlockEntity extends BlockEntity {
         );
     }
 
+    /**
+     * Safely removes stored salt during block removal without writing blockstate back into the world.
+     */
     public ItemStack extractAllSaltForDrop() {
-        return saltSlot.extractItem(0, 64, false);
+        suppressStateSync = true;
+        try {
+            ItemStack copy = saltSlot.getStackInSlot(0).copy();
+            saltSlot.setStackInSlot(0, ItemStack.EMPTY);
+            return copy;
+        } finally {
+            suppressStateSync = false;
+        }
     }
 
     private void syncBlockState() {
-        if (level == null || level.isClientSide()) {
+        if (level == null || level.isClientSide() || isRemoved() || suppressStateSync) {
+            return;
+        }
+        BlockState current = level.getBlockState(worldPosition);
+        if (!(current.getBlock() instanceof EvaporationPanBlock)) {
             return;
         }
         int fluidLevel = EvaporationLogic.computeVisualFluidLevel(saltwaterTank.getFluidAmount(), TANK_CAPACITY_MB);
         boolean hasSalt = !saltSlot.getStackInSlot(0).isEmpty();
-        BlockState current = getBlockState();
-        if (current.getBlock() instanceof EvaporationPanBlock
-                && (current.getValue(EvaporationPanBlock.FLUID_LEVEL) != fluidLevel
-                || current.getValue(EvaporationPanBlock.HAS_SALT) != hasSalt)) {
+        if (current.getValue(EvaporationPanBlock.FLUID_LEVEL) != fluidLevel
+                || current.getValue(EvaporationPanBlock.HAS_SALT) != hasSalt) {
             level.setBlock(
                     worldPosition,
                     current.setValue(EvaporationPanBlock.FLUID_LEVEL, fluidLevel)
@@ -255,6 +317,7 @@ public class EvaporationPanBlockEntity extends BlockEntity {
         tag.put("SaltwaterTank", tankTag);
         tag.put("SaltSlot", saltSlot.serializeNBT(registries));
         tag.putDouble("EvaporationProgress", evaporationProgress);
+        tag.putInt("EvaporatedSaltUnits", evaporatedSaltUnits);
     }
 
     @Override
@@ -267,5 +330,6 @@ public class EvaporationPanBlockEntity extends BlockEntity {
             saltSlot.deserializeNBT(registries, tag.getCompound("SaltSlot"));
         }
         evaporationProgress = tag.getDouble("EvaporationProgress");
+        evaporatedSaltUnits = tag.getInt("EvaporatedSaltUnits");
     }
 }

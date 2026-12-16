@@ -62,17 +62,29 @@ public class DesalinationStillBlockEntity extends BlockEntity {
 
         @Override
         public FluidStack getFluidInTank(int tank) {
-            return tank == 0 ? inputTank.getFluid() : outputTank.getFluid();
+            if (tank == 0) {
+                return inputTank.getFluid();
+            }
+            if (tank == 1) {
+                return outputTank.getFluid();
+            }
+            return FluidStack.EMPTY;
         }
 
         @Override
         public int getTankCapacity(int tank) {
-            return TANK_CAPACITY_MB;
+            return (tank == 0 || tank == 1) ? TANK_CAPACITY_MB : 0;
         }
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank == 0 ? inputTank.isFluidValid(stack) : outputTank.isFluidValid(stack);
+            if (tank == 0) {
+                return inputTank.isFluidValid(stack);
+            }
+            if (tank == 1) {
+                return outputTank.isFluidValid(stack);
+            }
+            return false;
         }
 
         @Override
@@ -169,6 +181,12 @@ public class DesalinationStillBlockEntity extends BlockEntity {
                 saltPerBucket
         );
 
+        boolean stateChanged = still.boilProgress != result.newProgress()
+                || still.saltRemainderMb != result.newSaltRemainderMb()
+                || result.saltwaterConsumedMb() > 0
+                || result.distilledProducedMb() > 0
+                || result.saltProduced() > 0;
+
         still.boilProgress = result.newProgress();
         still.saltRemainderMb = result.newSaltRemainderMb();
 
@@ -185,8 +203,11 @@ public class DesalinationStillBlockEntity extends BlockEntity {
         boolean shouldBeActive = result.active();
         if (state.getBlock() instanceof DesalinationStillBlock && state.getValue(DesalinationStillBlock.ACTIVE) != shouldBeActive) {
             level.setBlock(pos, state.setValue(DesalinationStillBlock.ACTIVE, shouldBeActive), Block.UPDATE_ALL);
+            stateChanged = true;
         }
-        still.setChanged();
+        if (stateChanged) {
+            still.setChanged();
+        }
     }
 
     public static int detectHeatLevel(BlockState below) {

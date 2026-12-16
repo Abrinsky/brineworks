@@ -39,6 +39,8 @@ class DeicingLogicTest {
         DeicingProtectionTracker.markProtected(dim, pos, 1000L, 600);
         assertTrue(DeicingProtectionTracker.isProtected(dim, pos, 1000L));
         assertTrue(DeicingProtectionTracker.isProtected(dim, pos, 1599L));
+        assertEquals(List.of(pos), DeicingProtectionTracker.getActiveProtectedPositions(dim, 1599L));
+        assertTrue(DeicingProtectionTracker.getActiveProtectedPositions(dim, 1600L).isEmpty());
         assertFalse(DeicingProtectionTracker.isProtected(dim, pos, 1600L));
         assertFalse(DeicingProtectionTracker.isProtected("minecraft:the_nether", pos, 1200L));
         DeicingProtectionTracker.clearAll();
