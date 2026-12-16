@@ -47,7 +47,8 @@ public final class WaterRegenLimiter {
         }
 
         int pruneInterval = Math.max(20, Math.max(posCooldownTicks, chunkCooldownTicks));
-        if (state.posLastRegen.size() > PRUNE_THRESHOLD && nowTick - state.lastPruneTick >= pruneInterval) {
+        if (state.posLastRegen.size() > PRUNE_THRESHOLD
+                && (state.lastPruneTick < 0L || nowTick - state.lastPruneTick >= pruneInterval)) {
             pruneOldEntries(state, nowTick, Math.max(posCooldownTicks, chunkCooldownTicks));
             state.lastPruneTick = nowTick;
         }
@@ -123,6 +124,6 @@ public final class WaterRegenLimiter {
     private static final class DimensionState {
         final Map<Long, Long> posLastRegen = new HashMap<>();
         final Map<Long, Long> chunkLastRegen = new HashMap<>();
-        long lastPruneTick = Long.MIN_VALUE;
+        long lastPruneTick = -1L;
     }
 }

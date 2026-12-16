@@ -76,4 +76,19 @@ class WaterRegenLimiterTest {
         assertTrue(limiter.tryAllowRegen("minecraft:overworld", 5L, 1L, 101L, 60, 20));
         assertFalse(limiter.tryAllowRegen("minecraft:the_nether", 5L, 1L, 101L, 60, 20));
     }
+
+    @Test
+    void prunesExpiredEntriesOnceThresholdIsExceeded() {
+        WaterRegenLimiter limiter = new WaterRegenLimiter();
+        String dim = "minecraft:overworld";
+
+        for (long i = 0; i < 4096; i++) {
+            assertTrue(limiter.tryAllowRegen(dim, i, i, 100L, 60, 20));
+        }
+        assertEquals(4096, limiter.trackedPositionCount(dim));
+
+        // After the 60-tick cooldown has expired, adding the 4097th entry triggers pruning of all 4096 old entries.
+        assertTrue(limiter.tryAllowRegen(dim, 9999L, 9999L, 200L, 60, 20));
+        assertEquals(1, limiter.trackedPositionCount(dim));
+    }
 }
