@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "brineworks:distilled_water",
+    "brineworks:flowing_distilled_water"
+  ]
+}

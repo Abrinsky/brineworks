@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "fluid_level=0,has_salt=false": {
+      "model": "brineworks:block/evaporation_pan_empty"
+    },
+    "fluid_level=0,has_salt=true": {
+      "model": "brineworks:block/evaporation_pan_salt"
+    },
+    "fluid_level=1,has_salt=false": {
+      "model": "brineworks:block/evaporation_pan_level_1"
+    },
+    "fluid_level=1,has_salt=true": {
+      "model": "brineworks:block/evaporation_pan_salt"
+    },
+    "fluid_level=2,has_salt=false": {
+      "model": "brineworks:block/evaporation_pan_level_2"
+    },
+    "fluid_level=2,has_salt=true": {
+      "model": "brineworks:block/evaporation_pan_level_2"
+    },
+    "fluid_level=3,has_salt=false": {
+      "model": "brineworks:block/evaporation_pan_level_3"
+    },
+    "fluid_level=3,has_salt=true": {
+      "model": "brineworks:block/evaporation_pan_level_3"
+    }
+  }
+}

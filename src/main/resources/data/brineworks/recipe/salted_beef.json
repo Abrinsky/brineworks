@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:cooked_beef"
+    },
+    {
+      "item": "brineworks:salt"
+    }
+  ],
+  "result": {
+    "id": "brineworks:salted_beef",
+    "count": 1
+  }
+}

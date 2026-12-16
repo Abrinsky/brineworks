@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "brineworks:salt_block"
+    }
+  ],
+  "result": {
+    "id": "brineworks:salt",
+    "count": 9
+  }
+}

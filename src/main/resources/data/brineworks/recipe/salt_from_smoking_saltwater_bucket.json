@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "cookingtime": 100,
+  "experience": 0.2,
+  "ingredient": {
+    "item": "brineworks:saltwater_bucket"
+  },
+  "result": {
+    "id": "brineworks:salt"
+  }
+}

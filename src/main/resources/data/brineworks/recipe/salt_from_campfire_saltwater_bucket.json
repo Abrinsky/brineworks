@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "cookingtime": 400,
+  "experience": 0.2,
+  "ingredient": {
+    "item": "brineworks:saltwater_bucket"
+  },
+  "result": {
+    "id": "brineworks:salt"
+  }
+}

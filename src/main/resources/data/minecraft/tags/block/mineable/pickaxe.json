@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "brineworks:salt_block",
+    "brineworks:evaporation_pan",
+    "brineworks:desalination_still"
+  ]
+}

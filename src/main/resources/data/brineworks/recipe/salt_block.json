@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "brineworks:salt"
+    }
+  },
+  "result": {
+    "id": "brineworks:salt_block",
+    "count": 1
+  }
+}
