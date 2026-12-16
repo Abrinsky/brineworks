@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "brineworks:block/desalination_still_bottom",
+    "side": "brineworks:block/desalination_still_side",
+    "top": "brineworks:block/desalination_still_top"
+  }
+}

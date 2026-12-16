@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "brineworks:block/desalination_still"
+    },
+    "active=true": {
+      "model": "brineworks:block/desalination_still_active"
+    }
+  }
+}

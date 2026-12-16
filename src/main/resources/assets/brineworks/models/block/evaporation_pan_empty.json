@@ -1,0 +1,63 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "brineworks:block/evaporation_pan_side",
+    "side": "brineworks:block/evaporation_pan_side",
+    "bottom": "brineworks:block/evaporation_pan_bottom",
+    "inner": "brineworks:block/evaporation_pan_inner"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 2, 16],
+      "faces": {
+        "down": {"uv": [0, 0, 16, 16], "texture": "#bottom", "cullface": "down"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#inner"},
+        "north": {"uv": [0, 14, 16, 16], "texture": "#side", "cullface": "north"},
+        "south": {"uv": [0, 14, 16, 16], "texture": "#side", "cullface": "south"},
+        "west": {"uv": [0, 14, 16, 16], "texture": "#side", "cullface": "west"},
+        "east": {"uv": [0, 14, 16, 16], "texture": "#side", "cullface": "east"}
+      }
+    },
+    {
+      "from": [0, 2, 0],
+      "to": [16, 5, 2],
+      "faces": {
+        "up": {"uv": [0, 0, 16, 2], "texture": "#side"},
+        "north": {"uv": [0, 0, 16, 3], "texture": "#side", "cullface": "north"},
+        "south": {"uv": [0, 0, 16, 3], "texture": "#side"},
+        "west": {"uv": [0, 0, 2, 3], "texture": "#side", "cullface": "west"},
+        "east": {"uv": [14, 0, 16, 3], "texture": "#side", "cullface": "east"}
+      }
+    },
+    {
+      "from": [0, 2, 14],
+      "to": [16, 5, 16],
+      "faces": {
+        "up": {"uv": [0, 14, 16, 16], "texture": "#side"},
+        "north": {"uv": [0, 0, 16, 3], "texture": "#side"},
+        "south": {"uv": [0, 0, 16, 3], "texture": "#side", "cullface": "south"},
+        "west": {"uv": [14, 0, 16, 3], "texture": "#side", "cullface": "west"},
+        "east": {"uv": [0, 0, 2, 3], "texture": "#side", "cullface": "east"}
+      }
+    },
+    {
+      "from": [0, 2, 2],
+      "to": [2, 5, 14],
+      "faces": {
+        "up": {"uv": [0, 2, 2, 14], "texture": "#side"},
+        "west": {"uv": [2, 0, 14, 3], "texture": "#side", "cullface": "west"},
+        "east": {"uv": [2, 0, 14, 3], "texture": "#side"}
+      }
+    },
+    {
+      "from": [14, 2, 2],
+      "to": [16, 5, 14],
+      "faces": {
+        "up": {"uv": [14, 2, 16, 14], "texture": "#side"},
+        "west": {"uv": [2, 0, 14, 3], "texture": "#side"},
+        "east": {"uv": [2, 0, 14, 3], "texture": "#side", "cullface": "east"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "brineworks:block/salt_block"
+    }
+  }
+}

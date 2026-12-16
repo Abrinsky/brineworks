@@ -1,0 +1,47 @@
+{
+  "itemGroup.brineworks": "Brineworks",
+
+  "block.brineworks.saltwater": "Saltwater",
+  "block.brineworks.distilled_water": "Distilled Water",
+  "block.brineworks.salt_block": "Salt Block",
+  "block.brineworks.evaporation_pan": "Solar Evaporation Pan",
+  "block.brineworks.desalination_still": "Copper Desalination Still",
+
+  "fluid.brineworks.saltwater": "Saltwater",
+  "fluid.brineworks.distilled_water": "Distilled Water",
+  "fluid_type.brineworks.saltwater": "Saltwater",
+  "fluid_type.brineworks.distilled_water": "Distilled Water",
+
+  "item.brineworks.salt": "Salt",
+  "item.brineworks.salted_beef": "Salted Beef",
+  "item.brineworks.salted_pork": "Salted Pork",
+  "item.brineworks.salted_fish": "Salted Fish",
+  "item.brineworks.saltwater_bucket": "Saltwater Bucket",
+  "item.brineworks.distilled_water_bucket": "Distilled Water Bucket",
+
+  "message.brineworks.saltwater_drink_warning": "Ugh! Too salty to drink safely.",
+  "message.brineworks.evaporation_pan_status": "Evaporation Pan: %s/%s mB brine | %s%% (%s sun) | Salt: %s",
+  "message.brineworks.desalination_still_status": "Desalination Still [%s]: Brine %s/%s mB | Distilled %s/%s mB | Salt: %s",
+
+  "brineworks.configuration.title": "Brineworks Configuration",
+  "brineworks.configuration.section.brineworks.server.toml": "Brineworks Server Settings",
+  "brineworks.configuration.section.brineworks.server.toml.title": "Brineworks Server Configuration",
+
+  "brineworks.configuration.hydrology": "Hydrology",
+  "brineworks.configuration.enableRateLimitedWaterSources": "Enable Rate-Limited Water Sources",
+  "brineworks.configuration.waterSourceRegenCooldownTicks": "Water Source Cooldown (Ticks)",
+  "brineworks.configuration.waterSourceChunkCooldownTicks": "Chunk Water Cooldown (Ticks)",
+  "brineworks.configuration.enableOceanSaltwaterExtraction": "Enable Ocean Saltwater Extraction",
+  "brineworks.configuration.enableSaltwaterOceanMerge": "Merge Saltwater Into Oceans",
+
+  "brineworks.configuration.processing": "Evaporation and Desalination",
+  "brineworks.configuration.evaporationBaseTicks": "Evaporation Base Ticks",
+  "brineworks.configuration.saltPerEvaporationBucket": "Salt Per Evaporated Bucket",
+  "brineworks.configuration.desalinationTicksPerBatch": "Desalination Ticks Per Batch",
+  "brineworks.configuration.desalinationSaltPerBucket": "Desalination Salt Per Bucket",
+
+  "brineworks.configuration.salt": "Salt Economy",
+  "brineworks.configuration.enableSaltDeicing": "Enable Salt De-Icing",
+  "brineworks.configuration.deicingRadius": "De-Icing Patch Radius",
+  "brineworks.configuration.deicingProtectionTicks": "De-Icing Refreeze Protection (Ticks)"
+}
